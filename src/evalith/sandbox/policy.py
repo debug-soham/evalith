@@ -82,8 +82,10 @@ def build_env(policy: SandboxPolicy, *, cwd: str) -> dict[str, str]:
             env[key] = value
     env.update(
         {
-            # Keep the child from writing .pyc into the scratch dir and from
-            # picking up the parent's site-packages tweaks.
+            # Note: the subprocess backend runs python with -I, which implies
+            # -E, so these PYTHON* vars are ignored there and the equivalent
+            # flags are passed instead. They are kept for backends that do not
+            # isolate the environment (docker).
             "PYTHONDONTWRITEBYTECODE": "1",
             "PYTHONUNBUFFERED": "1",
             "PYTHONHASHSEED": "0",

@@ -119,11 +119,55 @@ def _kill_tree(proc: asyncio.subprocess.Process) -> None:
             pass
 
 
-def _cap(data: bytes, limit: int) -> tuple[str, bool]:
-    truncated = len(data) > limit
-    if truncated:
-        data = data[:limit]
-    return data.decode("utf-8", errors="replace"), truncated
+async def _drain(stream: asyncio.StreamReader | None, limit: int) -> tuple[bytes, bool]:
+    """Read a stream, keeping at most ``limit`` bytes.
+
+    We keep reading past the limit and throw the excess away rather than
+    closing the pipe: a child that gets EPIPE dies with a confusing error
+    instead of the one its code actually hit. But we never hold more than
+    ``limit`` bytes, so an infinite print loop costs CPU, not memory.
+    """
+    if stream is None:
+        return b"", False
+    kept = bytearray()
+    truncated = False
+    while True:
+        chunk = await stream.read(64 * 1024)
+        if not chunk:
+            return bytes(kept), truncated
+        room = limit - len(kept)
+        if room > 0:
+            kept += chunk[:room]
+        if len(chunk) > max(room, 0):
+            truncated = True
+
+
+async def _feed(stream: asyncio.StreamWriter | None, data: bytes) -> None:
+    if stream is None:
+        return
+    try:
+        stream.write(data)
+        await stream.drain()
+    except (BrokenPipeError, ConnectionResetError):
+        pass  # child exited without reading stdin; that's its business
+    finally:
+        try:
+            stream.close()
+        except (BrokenPipeError, OSError):
+            pass
+
+
+def _decode(data: bytes) -> str:
+    return data.decode("utf-8", errors="replace")
+
+
+def _drained(task: "asyncio.Future[tuple[bytes, bool]]") -> tuple[bytes, bool]:
+    """Whatever a reader task managed to collect, even if it was cut short."""
+    if not task.done() or task.cancelled():
+        return b"", True
+    if task.exception() is not None:
+        return b"", True
+    return task.result()
 
 
 class SubprocessSandbox:
@@ -170,7 +214,12 @@ class SubprocessSandbox:
         entry = workdir / "__evalith_main__.py"
         entry.write_text(prelude + code, encoding="utf-8")
 
-        cmd = [policy.python, "-I", "-B", *policy.extra_args, str(entry), *argv]
+        # -I isolates (no PYTHONPATH, no user site dir) but it also implies
+        # -E, so every PYTHON* variable in the env is ignored. Anything we
+        # actually need has to be a flag: -B for no bytecode, -u so output
+        # reaches us line by line instead of sitting in a buffer that gets
+        # discarded when we kill a hung child.
+        cmd = [policy.python, "-I", "-B", "-u", *policy.extra_args, str(entry), *argv]
         kwargs: dict[str, object] = {
             "cwd": str(workdir),
             "env": build_env(policy, cwd=str(workdir)),
@@ -190,30 +239,40 @@ class SubprocessSandbox:
         except OSError as exc:
             raise SandboxError(f"could not start sandbox process: {exc}") from exc
 
-        timed_out = False
+        limit = policy.max_output_bytes
+        out_task = asyncio.ensure_future(_drain(proc.stdout, limit))
+        err_task = asyncio.ensure_future(_drain(proc.stderr, limit))
+        in_task = asyncio.ensure_future(_feed(proc.stdin, stdin.encode("utf-8")))
+        pending = [out_task, err_task, in_task, asyncio.ensure_future(proc.wait())]
+
+        # asyncio.wait rather than wait_for+gather: on timeout we must NOT
+        # cancel the reader tasks, or we throw away the output the child
+        # produced before it hung, which is the output you most want to see.
         try:
-            out, err = await asyncio.wait_for(
-                proc.communicate(stdin.encode("utf-8")), timeout=policy.timeout_s
-            )
-        except TimeoutError:
-            timed_out = True
-            _kill_tree(proc)
-            try:
-                out, err = await asyncio.wait_for(proc.communicate(), timeout=5.0)
-            except (TimeoutError, ValueError):
-                out, err = b"", b""
+            _, unfinished = await asyncio.wait(pending, timeout=policy.timeout_s)
         except asyncio.CancelledError:
             _kill_tree(proc)
+            for t in pending:
+                t.cancel()
             raise
 
+        timed_out = bool(unfinished)
+        if timed_out:
+            # Killing the tree closes the pipes, which lets the readers finish
+            # with whatever the child managed to emit before it died.
+            _kill_tree(proc)
+            _, still_stuck = await asyncio.wait(unfinished, timeout=5.0)
+            for t in still_stuck:
+                t.cancel()
+
         duration_ms = (time.perf_counter() - started) * 1000
-        stdout, cut_out = _cap(out, policy.max_output_bytes)
-        stderr, cut_err = _cap(err, policy.max_output_bytes)
+        out, cut_out = _drained(out_task)
+        err, cut_err = _drained(err_task)
 
         return ExecResult(
             exit_code=None if timed_out else proc.returncode,
-            stdout=stdout,
-            stderr=stderr,
+            stdout=_decode(out),
+            stderr=_decode(err),
             timed_out=timed_out,
             duration_ms=duration_ms,
             truncated=cut_out or cut_err,
