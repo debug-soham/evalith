@@ -18,7 +18,10 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-schema = ["jsonschema>=4.21", "pydantic>=2.6"]
+schema = [
+    "jsonschema>=4.21",
+    "pydantic>=2.6",
+]
 anthropic = ["anthropic>=0.49"]
 openai = ["openai>=1.60"]
 
