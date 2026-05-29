@@ -167,6 +167,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
         index,
         threshold=args.threshold,
         include_target=not args.input_only,
+        render=not args.raw_input,
     )
 
     if args.format == "json":
@@ -230,6 +231,11 @@ def build_parser() -> argparse.ArgumentParser:
     scan_p.add_argument("-n", type=int, default=13, help="n-gram size")
     scan_p.add_argument("--threshold", type=float, default=0.5)
     scan_p.add_argument("--input-only", action="store_true", help="ignore targets")
+    scan_p.add_argument(
+        "--raw-input",
+        action="store_true",
+        help="scan sample.input instead of the rendered prompt",
+    )
     scan_p.add_argument("--format", choices=("text", "json"), default="text")
     scan_p.add_argument("--fail-on-flag", action="store_true", help="exit 1 if flagged")
     scan_p.set_defaults(func=cmd_scan)

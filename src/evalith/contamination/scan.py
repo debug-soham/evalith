@@ -179,8 +179,24 @@ class ContaminationReport:
         }
 
 
-def _sample_text(sample: Sample, *, include_target: bool) -> str:
-    if isinstance(sample.input, str):
+def _sample_text(
+    sample: Sample,
+    *,
+    include_target: bool,
+    task: Task | None = None,
+) -> str:
+    """The text we actually scan for contamination.
+
+    With a task we scan the *rendered* prompt, not the raw input. It matters:
+    a sample whose input is the bare string "France" is three tokens long and
+    unscoreable, while the prompt the model sees is a full sentence. The
+    system prompt is left out - it's identical across samples, so including
+    it would give every sample the same baseline overlap.
+    """
+    if task is not None:
+        rendered = [m for m in task.render(sample) if m.role != "system"]
+        text = "\n".join(m.content for m in rendered)
+    elif isinstance(sample.input, str):
         text = sample.input
     else:
         text = "\n".join(m.content for m in sample.input)
@@ -196,18 +212,25 @@ def scan_task(
     threshold: float = 0.5,
     include_target: bool = True,
     check_canaries: bool = True,
+    render: bool = True,
     name: str = "",
 ) -> ContaminationReport:
     """Check every sample in a task against a corpus index.
+
+    ``render=True`` (the default) scans the prompt the model would actually
+    see rather than the raw sample input. Turn it off if your prompt
+    template adds boilerplate you don't want counted.
 
     With no index this still runs the canary check, which is free.
     """
     if isinstance(task, Task):
         samples = task.load()
         task_name = task.name
+        source = task if render else None
     else:
         samples = list(task)
         task_name = name or "samples"
+        source = None
 
     report = ContaminationReport(
         task=task_name,
@@ -218,7 +241,7 @@ def scan_task(
     )
 
     for sample in samples:
-        text = _sample_text(sample, include_target=include_target)
+        text = _sample_text(sample, include_target=include_target, task=source)
         finding = SampleFinding(sample_id=sample.id)
         if index is not None:
             hit = index.lookup(text)
@@ -261,9 +284,11 @@ async def probe_memorization(
     if isinstance(task, Task):
         samples = task.load()
         task_name = task.name
+        source = task
     else:
         samples = list(task)
         task_name = name or "samples"
+        source = None
 
     resolved = resolve_model(model)
     report = ContaminationReport(
@@ -276,7 +301,7 @@ async def probe_memorization(
 
     async def probe(sample: Sample) -> SampleFinding:
         finding = SampleFinding(sample_id=sample.id)
-        text = _sample_text(sample, include_target=True)
+        text = _sample_text(sample, include_target=True, task=source)
         tokens = tokenize(text, lowercase=False)
         if len(tokens) < min_run * 2:
             finding.note = "too short for a meaningful probe"
