@@ -254,6 +254,22 @@ def numeric_close(
     return check
 
 
+def _choice_pattern(choice: str, case_sensitive: bool) -> re.Pattern[str]:
+    """Match a choice as a whole word where that makes sense.
+
+    Without this, ``one_of(["A", "B"])`` sees the "A" inside "answer" and
+    reports the completion as ambiguous. Boundaries are only added on sides
+    that actually start or end with a word character, so a choice like "C++"
+    or "(a)" still matches.
+    """
+    body = re.escape(choice)
+    if choice[:1].isalnum() or choice[:1] == "_":
+        body = r"\b" + body
+    if choice[-1:].isalnum() or choice[-1:] == "_":
+        body = body + r"\b"
+    return re.compile(body, 0 if case_sensitive else re.IGNORECASE)
+
+
 def one_of(
     choices: Sequence[str],
     *,
@@ -263,16 +279,15 @@ def one_of(
     """Completion must resolve to one of ``choices`` and match the target.
 
     For multiple choice. Tolerates the model wrapping its answer in prose, as
-    long as exactly one choice appears.
+    long as exactly one choice appears as a whole word.
     """
     if not choices:
         raise ConfigError("one_of needs at least one choice")
+    patterns = [(c, _choice_pattern(c, case_sensitive)) for c in choices]
 
     def check(sample: Sample, completion: Completion) -> Score:
-        text = completion.text if case_sensitive else completion.text.lower()
-        present = [
-            c for c in choices if (c if case_sensitive else c.lower()) in text
-        ]
+        text = completion.text
+        present = [c for c, rx in patterns if rx.search(text)]
         if len(present) != 1:
             return Score(
                 name,
