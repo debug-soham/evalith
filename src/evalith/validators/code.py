@@ -94,7 +94,8 @@ def extract_code(
     elif pick == "last":
         chosen = matching[-1]
     elif pick == "all":
-        chosen = "\n\n".join(matching)
+        # strip each block first, or the fences' own trailing newlines stack up
+        chosen = "\n\n".join(b.strip() for b in matching)
     elif pick == "longest":
         chosen = max(matching, key=len)
     else:
