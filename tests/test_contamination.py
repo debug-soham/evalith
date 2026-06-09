@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from evalith import Sample, Task
@@ -8,9 +10,9 @@ from evalith.contamination import (
     find_canaries,
     jaccard,
     longest_common_token_run,
+    new_canary,
     ngram_hashes,
     ngrams,
-    new_canary,
     overlap_fraction,
     probe_memorization,
     scan_task,
@@ -19,7 +21,8 @@ from evalith.contamination import (
 )
 from evalith.errors import ConfigError
 from evalith.models.mock import FunctionModel
-from evalith.types import Completion, Sample as S
+from evalith.types import Completion
+from evalith.types import Sample as S
 from evalith.validators import exact_match
 
 PASSAGE = (
@@ -134,7 +137,8 @@ def test_index_counts_documents():
 def test_index_add_file_jsonl(tmp_path):
     path = tmp_path / "corpus.jsonl"
     path.write_text(
-        '{"text": "%s"}\n{"text": "%s"}\n' % (PASSAGE, OTHER), encoding="utf-8"
+        json.dumps({"text": PASSAGE}) + "\n" + json.dumps({"text": OTHER}) + "\n",
+        encoding="utf-8",
     )
     index = NgramIndex(n=5)
     assert index.add_file(path, key="text") == 2
@@ -143,7 +147,9 @@ def test_index_add_file_jsonl(tmp_path):
 
 def test_index_add_file_skips_corrupt_lines(tmp_path):
     path = tmp_path / "corpus.jsonl"
-    path.write_text('{"text": "%s"}\nnot json at all\n' % PASSAGE, encoding="utf-8")
+    path.write_text(
+        json.dumps({"text": PASSAGE}) + "\nnot json at all\n", encoding="utf-8"
+    )
     index = NgramIndex(n=5)
     assert index.add_file(path, key="text") == 1
 

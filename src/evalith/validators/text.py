@@ -16,14 +16,14 @@ from ..types import Completion, Sample, Score
 from .base import ValidatorFn
 
 __all__ = [
-    "normalize",
-    "exact_match",
     "contains",
-    "regex_match",
+    "exact_match",
+    "length_between",
+    "normalize",
+    "not_contains",
     "numeric_close",
     "one_of",
-    "not_contains",
-    "length_between",
+    "regex_match",
 ]
 
 _PUNCT = str.maketrans("", "", string.punctuation)

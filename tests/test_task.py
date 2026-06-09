@@ -151,7 +151,7 @@ def test_load_jsonl_roundtrip(tmp_path):
 def test_load_jsonl_reports_the_bad_line(tmp_path):
     path = tmp_path / "data.jsonl"
     path.write_text('{"input": "ok"}\nnot json\n', encoding="utf-8")
-    with pytest.raises(ConfigError, match="data.jsonl:2"):
+    with pytest.raises(ConfigError, match=r"data\.jsonl:2"):
         load_jsonl(path)
 
 

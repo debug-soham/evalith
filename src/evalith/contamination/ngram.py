@@ -18,13 +18,13 @@ from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 
 __all__ = [
-    "tokenize",
-    "ngrams",
-    "ngram_hashes",
-    "jaccard",
-    "overlap_fraction",
-    "longest_common_token_run",
     "OverlapResult",
+    "jaccard",
+    "longest_common_token_run",
+    "ngram_hashes",
+    "ngrams",
+    "overlap_fraction",
+    "tokenize",
 ]
 
 _WORD = re.compile(r"\w+", re.UNICODE)

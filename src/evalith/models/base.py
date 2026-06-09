@@ -18,12 +18,12 @@ from ..errors import ConfigError
 from ..types import Completion, Message
 
 __all__ = [
-    "Model",
     "BaseModel",
+    "Model",
     "SamplingParams",
+    "known_providers",
     "register_provider",
     "resolve_model",
-    "known_providers",
 ]
 
 

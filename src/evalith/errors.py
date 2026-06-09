@@ -7,14 +7,14 @@ callers can wrap a whole run in one ``except`` and still let real bugs escape.
 from __future__ import annotations
 
 __all__ = [
-    "EvalithError",
     "ConfigError",
+    "EvalithError",
     "ModelError",
     "RateLimitError",
-    "ValidationError",
+    "SandboxDenied",
     "SandboxError",
     "SandboxTimeout",
-    "SandboxDenied",
+    "ValidationError",
 ]
 
 

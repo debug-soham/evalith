@@ -24,12 +24,12 @@ from ..validators.base import ValidatorFn
 
 __all__ = [
     "BIGBENCH_CANARY",
-    "KNOWN_CANARIES",
-    "new_canary",
-    "find_canaries",
-    "strip_canaries",
-    "canary_guard",
     "GUID_RE",
+    "KNOWN_CANARIES",
+    "canary_guard",
+    "find_canaries",
+    "new_canary",
+    "strip_canaries",
 ]
 
 #: The BIG-bench canary GUID. If a model emits this, it saw BIG-bench.

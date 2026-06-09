@@ -4,7 +4,6 @@ import pytest
 
 from evalith import Sample, Task, run
 from evalith.cli import main
-from evalith.errors import EvalithError
 from evalith.models.mock import EchoModel, ScriptedModel
 from evalith.report import (
     compare_table,

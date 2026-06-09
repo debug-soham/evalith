@@ -10,10 +10,10 @@ from .base import (
 )
 
 __all__ = [
-    "Model",
     "BaseModel",
+    "Model",
     "SamplingParams",
-    "resolve_model",
-    "register_provider",
     "known_providers",
+    "register_provider",
+    "resolve_model",
 ]

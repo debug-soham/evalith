@@ -10,7 +10,7 @@ import os
 import sys
 from dataclasses import dataclass, field, replace
 
-__all__ = ["SandboxPolicy", "SAFE_ENV_KEYS", "build_env"]
+__all__ = ["SAFE_ENV_KEYS", "SandboxPolicy", "build_env"]
 
 # The only environment variables that cross into the sandbox. Everything else
 # is dropped, which is the whole point: a model-authored script should never

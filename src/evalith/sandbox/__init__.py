@@ -5,13 +5,13 @@ from .policy import DEFAULT, GENEROUS, STRICT, SandboxPolicy
 from .subprocess import SubprocessSandbox
 
 __all__ = [
-    "Sandbox",
+    "DEFAULT",
+    "GENEROUS",
+    "STRICT",
     "ExecResult",
+    "Sandbox",
     "SandboxPolicy",
     "SubprocessSandbox",
-    "DEFAULT",
-    "STRICT",
-    "GENEROUS",
     "default_sandbox",
 ]
 

@@ -16,13 +16,13 @@ from typing import Any, Literal
 Role = Literal["system", "user", "assistant"]
 
 __all__ = [
-    "Message",
-    "Sample",
-    "Usage",
     "Completion",
-    "Score",
-    "SampleResult",
+    "Message",
     "RunResult",
+    "Sample",
+    "SampleResult",
+    "Score",
+    "Usage",
 ]
 
 

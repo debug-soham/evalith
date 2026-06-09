@@ -16,7 +16,7 @@ from ..errors import ModelError
 from ..types import Completion, Message, Usage
 from .base import BaseModel, SamplingParams, register_provider
 
-__all__ = ["EchoModel", "ScriptedModel", "FunctionModel", "FlakyModel"]
+__all__ = ["EchoModel", "FlakyModel", "FunctionModel", "ScriptedModel"]
 
 
 def _rough_tokens(text: str) -> int:

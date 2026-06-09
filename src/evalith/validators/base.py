@@ -23,9 +23,9 @@ from ..types import Completion, Sample, Score
 __all__ = [
     "Validator",
     "ValidatorFn",
-    "validator",
     "as_scores",
     "call_validator",
+    "validator",
     "validator_name",
 ]
 

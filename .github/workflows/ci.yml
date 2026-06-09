@@ -1,0 +1,42 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # The sandbox behaves differently per platform (rlimits on POSIX,
+        # taskkill on Windows), so it has to be tested on both.
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.12", "3.13"]
+
+    env:
+      # Overrides .python-version for every uv command in the job. Passing
+      # --python to `uv sync` alone isn't enough: the next `uv run` sees the
+      # pinned 3.12, rebuilds the venv, and silently drops the extras.
+      UV_PYTHON: ${{ matrix.python }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install
+        run: uv sync --extra schema
+
+      - name: Test
+        run: |
+          uv run --extra schema python -c "import sys; print(sys.version)"
+          uv run --extra schema pytest -q
+
+      - name: Lint
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
+        run: uvx ruff@0.17.5 check src tests

@@ -21,11 +21,11 @@ from .base import ValidatorFn
 
 __all__ = [
     "extract_json",
+    "has_keys",
     "is_json",
     "json_schema",
-    "matches_model",
     "json_subset",
-    "has_keys",
+    "matches_model",
 ]
 
 _JSON_FENCE = re.compile(r"```[ \t]*(?:json|jsonc)?[ \t]*\r?\n(?P<body>.*?)```", re.DOTALL)

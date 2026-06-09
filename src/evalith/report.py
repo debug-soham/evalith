@@ -15,12 +15,12 @@ from typing import Any
 from .types import RunResult, SampleResult
 
 __all__ = [
+    "compare_table",
     "to_console",
-    "to_markdown",
     "to_json",
+    "to_markdown",
     "write_json",
     "write_jsonl",
-    "compare_table",
 ]
 
 

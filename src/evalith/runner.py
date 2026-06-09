@@ -25,7 +25,7 @@ from .task import Task
 from .types import Completion, RunResult, Sample, SampleResult
 from .validators.base import ValidatorFn, call_validator, validator_name
 
-__all__ = ["RunConfig", "run", "arun", "compare"]
+__all__ = ["RunConfig", "arun", "compare", "run"]
 
 ProgressFn = Callable[["Progress"], None]
 
@@ -97,7 +97,7 @@ async def _generate_with_retry(
             last = exc
             if not exc.retryable:
                 raise
-        except Exception as exc:  # noqa: BLE001 - provider SDKs raise anything
+        except Exception as exc:
             last = exc
 
         if attempt < config.max_retries:
@@ -122,7 +122,7 @@ async def _score(
             scores.extend(await call_validator(fn, sample, completion))
         except asyncio.CancelledError:
             raise
-        except Exception as exc:  # noqa: BLE001 - user code
+        except Exception as exc:
             problems.append(f"{name}: {type(exc).__name__}: {exc}")
     return scores, "; ".join(problems) if problems else None
 
@@ -143,7 +143,7 @@ async def _run_one(
             result.error = problem
     except asyncio.CancelledError:
         raise
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         result.error = f"{type(exc).__name__}: {exc}"
     result.duration_ms = (time.perf_counter() - started) * 1000
     return result

@@ -24,9 +24,9 @@ from ..types import Completion, Sample, Score
 from .base import ValidatorFn
 
 __all__ = [
-    "extract_code",
-    "code_runs",
     "code_passes_tests",
+    "code_runs",
+    "extract_code",
     "produces_output",
 ]
 

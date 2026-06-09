@@ -27,7 +27,7 @@ from .canary import find_canaries
 from .index import NgramIndex
 from .ngram import longest_common_token_run, tokenize
 
-__all__ = ["SampleFinding", "ContaminationReport", "scan_task", "probe_memorization"]
+__all__ = ["ContaminationReport", "SampleFinding", "probe_memorization", "scan_task"]
 
 
 @dataclass(slots=True)
@@ -317,7 +317,7 @@ async def probe_memorization(
                     [Message("user", f"{instruction}\n\n{prefix}")],
                     max_tokens=max_tokens,
                 )
-            except Exception as exc:  # noqa: BLE001 - a dead call shouldn't kill the scan
+            except Exception as exc:
                 finding.note = f"probe failed: {type(exc).__name__}: {exc}"
                 return finding
 

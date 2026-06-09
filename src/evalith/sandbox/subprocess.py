@@ -24,6 +24,7 @@ import sys
 import tempfile
 import time
 from collections.abc import Mapping, Sequence
+from contextlib import suppress
 from pathlib import Path
 
 from ..errors import SandboxError
@@ -59,32 +60,27 @@ def _resource_limiter(policy: SandboxPolicy):
     import resource
 
     def apply() -> None:
+        # Each limit is best effort: a hardened kernel or an existing lower
+        # hard limit can refuse any of them, and that is not a reason to
+        # abandon the run - we just get a weaker sandbox than we asked for.
         os.setsid()
         if policy.memory_mb is not None:
             nbytes = policy.memory_mb * 1024 * 1024
             for which in (resource.RLIMIT_AS, resource.RLIMIT_DATA):
-                try:
+                with suppress(ValueError, OSError):
                     resource.setrlimit(which, (nbytes, nbytes))
-                except (ValueError, OSError):
-                    pass
         if policy.cpu_time_s is not None:
             secs = int(policy.cpu_time_s) + 1
-            try:
+            with suppress(ValueError, OSError):
                 resource.setrlimit(resource.RLIMIT_CPU, (secs, secs))
-            except (ValueError, OSError):
-                pass
         if policy.max_processes is not None:
-            try:
+            with suppress(ValueError, OSError):
                 resource.setrlimit(
                     resource.RLIMIT_NPROC, (policy.max_processes, policy.max_processes)
                 )
-            except (ValueError, OSError):
-                pass
         # No core dumps from a crashed eval.
-        try:
+        with suppress(ValueError, OSError):
             resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-        except (ValueError, OSError):
-            pass
 
     return apply
 
@@ -96,27 +92,23 @@ def _kill_tree(proc: asyncio.subprocess.Process) -> None:
     if IS_WINDOWS:
         # taskkill is the only reliable way to get the tree on Windows.
         try:
-            subprocess.run(
-                ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
-                capture_output=True,
-                timeout=10,
-                check=False,
-            )
-        except (OSError, subprocess.SubprocessError):
-            pass
+            with suppress(OSError, subprocess.SubprocessError):
+                subprocess.run(
+                    ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                    capture_output=True,
+                    timeout=10,
+                    check=False,
+                )
         finally:
-            try:
+            with suppress(ProcessLookupError):
                 proc.kill()
-            except ProcessLookupError:
-                pass
         return
     try:
         os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
     except (ProcessLookupError, PermissionError):
-        try:
+        # No process group (or not ours): settle for the direct child.
+        with suppress(ProcessLookupError):
             proc.kill()
-        except ProcessLookupError:
-            pass
 
 
 async def _drain(stream: asyncio.StreamReader | None, limit: int) -> tuple[bytes, bool]:
@@ -151,17 +143,15 @@ async def _feed(stream: asyncio.StreamWriter | None, data: bytes) -> None:
     except (BrokenPipeError, ConnectionResetError):
         pass  # child exited without reading stdin; that's its business
     finally:
-        try:
+        with suppress(BrokenPipeError, OSError):
             stream.close()
-        except (BrokenPipeError, OSError):
-            pass
 
 
 def _decode(data: bytes) -> str:
     return data.decode("utf-8", errors="replace")
 
 
-def _drained(task: "asyncio.Future[tuple[bytes, bool]]") -> tuple[bytes, bool]:
+def _drained(task: asyncio.Future[tuple[bytes, bool]]) -> tuple[bytes, bool]:
     """Whatever a reader task managed to collect, even if it was cut short."""
     if not task.done() or task.cancelled():
         return b"", True
