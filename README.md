@@ -210,6 +210,22 @@ Neither overlap method is proof. A high overlap on "what is the boiling
 point of water" means the question is unremarkable. Read the flagged samples
 before you throw a dataset away.
 
+## Caching
+
+Tweaking a validator shouldn't mean paying for 500 completions again — and
+with a non-deterministic model, re-sampling means your before/after numbers
+differ for reasons unrelated to the change you made.
+
+```python
+from evalith import DiskCache
+
+run(task, model, cache=DiskCache(".evalith-cache"))
+```
+
+Entries are keyed by model, the exact messages, and the sampling params;
+change any of those and you get a fresh call. Failed samples are never
+cached. From the CLI, `--cache`.
+
 ## Reports
 
 ```python

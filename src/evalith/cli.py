@@ -19,6 +19,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from .cache import DiskCache
 from .contamination import NgramIndex, scan_task
 from .errors import EvalithError
 from .report import to_console, to_json, to_markdown, write_json, write_jsonl
@@ -115,6 +116,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         sample_timeout_s=args.timeout,
         fail_fast=args.fail_fast,
         progress=progress,
+        cache=DiskCache(args.cache) if args.cache else None,
     )
     sampling: dict[str, Any] = {}
     if args.temperature is not None:
@@ -213,6 +215,13 @@ def build_parser() -> argparse.ArgumentParser:
     run_p.add_argument("--temperature", type=float)
     run_p.add_argument("--max-tokens", type=int)
     run_p.add_argument("--fail-fast", action="store_true")
+    run_p.add_argument(
+        "--cache",
+        nargs="?",
+        const=".evalith-cache/completions.db",
+        metavar="PATH",
+        help="reuse completions from a cache db (default .evalith-cache/)",
+    )
     run_p.add_argument("--format", choices=("text", "json"), default="text")
     run_p.add_argument("--markdown", action="store_true", help="markdown summary")
     run_p.add_argument("--json", metavar="PATH", help="also write full results here")

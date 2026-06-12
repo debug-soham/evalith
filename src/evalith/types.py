@@ -169,6 +169,7 @@ class SampleResult:
     scores: list[Score] = field(default_factory=list)
     error: str | None = None
     duration_ms: float = 0.0
+    cached: bool = False
 
     @property
     def passed(self) -> bool:
@@ -198,6 +199,7 @@ class SampleResult:
             "error": self.error,
             "passed": self.passed,
             "value": self.value,
+            "cached": self.cached,
             "duration_ms": round(self.duration_ms, 2),
         }
 
@@ -250,6 +252,10 @@ class RunResult:
         end = self.finished_at or time.time()
         return max(0.0, end - self.started_at)
 
+    @property
+    def cache_hits(self) -> int:
+        return sum(1 for r in self.results if r.cached)
+
     def by_validator(self) -> dict[str, float]:
         """Mean score per validator name, across samples that produced it."""
         buckets: dict[str, list[float]] = {}
@@ -275,6 +281,7 @@ class RunResult:
             "mean_score": self.mean_score,
             "errors": len(self.errors),
             "by_validator": self.by_validator(),
+            "cache_hits": self.cache_hits,
             "usage": self.usage.to_dict(),
             "duration_s": round(self.duration_s, 2),
             "started_at": self.started_at,

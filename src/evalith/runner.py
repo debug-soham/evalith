@@ -19,10 +19,11 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 
+from .cache import Cache, cache_key
 from .errors import ConfigError, EvalithError, ModelError
 from .models.base import Model, resolve_model
 from .task import Task
-from .types import Completion, RunResult, Sample, SampleResult
+from .types import Completion, Message, RunResult, Sample, SampleResult
 from .validators.base import ValidatorFn, call_validator, validator_name
 
 __all__ = ["RunConfig", "arun", "compare", "run"]
@@ -54,6 +55,7 @@ class RunConfig:
     sample_timeout_s: float | None = 300.0
     fail_fast: bool = False
     progress: ProgressFn | None = None
+    cache: Cache | None = None
     sampling: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -68,6 +70,25 @@ class RunConfig:
             return min(retry_after, self.backoff_max)
         ceiling = min(self.backoff_base * (2**attempt), self.backoff_max)
         return random.uniform(0, ceiling)
+
+
+async def _generate(
+    model: Model,
+    messages: Sequence[Message],
+    config: RunConfig,
+) -> tuple[Completion, bool]:
+    """Fetch a completion, from the cache if we have one. Returns (it, hit)."""
+    if config.cache is None:
+        return await _generate_with_retry(model, messages, config), False
+
+    key = cache_key(getattr(model, "name", ""), messages, config.sampling)
+    cached = await config.cache.get(key)
+    if cached is not None:
+        return cached, True
+
+    completion = await _generate_with_retry(model, messages, config)
+    await config.cache.set(key, completion)
+    return completion, False
 
 
 async def _generate_with_retry(
@@ -137,7 +158,9 @@ async def _run_one(
     result = SampleResult(sample=sample)
     try:
         messages = task.render(sample)
-        result.completion = await _generate_with_retry(model, messages, config)
+        result.completion, cached = await _generate(model, messages, config)
+        if cached:
+            result.cached = True
         result.scores, problem = await _score(sample, result.completion, task.validators)
         if problem:
             result.error = problem
@@ -158,6 +181,7 @@ _CONFIG_FIELDS = frozenset(
         "sample_timeout_s",
         "fail_fast",
         "progress",
+        "cache",
     }
 )
 

@@ -1,5 +1,6 @@
 """evalith - a lightweight harness for programmatic LLM evals."""
 
+from .cache import Cache, DiskCache, MemoryCache
 from .errors import (
     ConfigError,
     EvalithError,
@@ -37,6 +38,10 @@ __all__ = [
     "Model",
     "SamplingParams",
     "resolve_model",
+    # caching
+    "Cache",
+    "DiskCache",
+    "MemoryCache",
     # validators
     "validator",
     # errors

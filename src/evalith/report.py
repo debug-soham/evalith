@@ -58,6 +58,8 @@ def to_console(result: RunResult, *, failures: int = 5, width: int = 20) -> str:
         lines.append(
             f"  tokens: {usage.input_tokens:,} in / {usage.output_tokens:,} out"
         )
+    if result.cache_hits:
+        lines.append(f"  cache: {result.cache_hits}/{len(result)} hits")
     lines.append(f"  took {result.duration_s:.1f}s")
 
     if result.errors:
