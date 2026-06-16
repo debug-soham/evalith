@@ -162,7 +162,8 @@ def llm_judge(
             verdict = await resolved.generate(
                 messages, max_tokens=max_tokens, temperature=temperature
             )
-        except Exception as exc:  # noqa: BLE001 - the judge is just another flaky API
+        # The judge is just another flaky API.
+        except Exception as exc:  # noqa: BLE001
             return Score(
                 name, 0.0, False, f"judge call failed: {type(exc).__name__}: {exc}",
                 {"stage": "call"},

@@ -118,7 +118,9 @@ async def _generate_with_retry(
             last = exc
             if not exc.retryable:
                 raise
-        except Exception as exc:
+        # Provider SDKs raise anything at all; whatever it is, it belongs in
+        # this sample's error field rather than killing the run.
+        except Exception as exc:  # noqa: BLE001
             last = exc
 
         if attempt < config.max_retries:
@@ -143,7 +145,9 @@ async def _score(
             scores.extend(await call_validator(fn, sample, completion))
         except asyncio.CancelledError:
             raise
-        except Exception as exc:
+        # Validators are user code. A broken one is a failed sample, not a
+        # failed run, and the other validators still get their turn.
+        except Exception as exc:  # noqa: BLE001
             problems.append(f"{name}: {type(exc).__name__}: {exc}")
     return scores, "; ".join(problems) if problems else None
 
@@ -166,7 +170,8 @@ async def _run_one(
             result.error = problem
     except asyncio.CancelledError:
         raise
-    except Exception as exc:
+    # The last line of defence: one sample never takes down the run.
+    except Exception as exc:  # noqa: BLE001
         result.error = f"{type(exc).__name__}: {exc}"
     result.duration_ms = (time.perf_counter() - started) * 1000
     return result

@@ -46,7 +46,7 @@ line-length = 96
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "BLE", "ASYNC"]
 ignore = [
     "E501",    # line length is handled by the formatter
     "SIM108",  # ternaries are not always clearer
@@ -55,7 +55,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["B011", "RUF001"]
+"tests/*" = ["B011", "RUF001", "ASYNC240"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

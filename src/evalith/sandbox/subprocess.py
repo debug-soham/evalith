@@ -147,6 +147,23 @@ async def _feed(stream: asyncio.StreamWriter | None, data: bytes) -> None:
             stream.close()
 
 
+def _write_inputs(
+    workdir: Path,
+    entry: Path,
+    program: str,
+    files: Mapping[str, str] | None,
+) -> None:
+    """Lay out the scratch directory. Synchronous; call it in a thread."""
+    root = workdir.resolve()
+    for relpath, content in (files or {}).items():
+        dest = (workdir / relpath).resolve()
+        if not dest.is_relative_to(root):
+            raise SandboxError(f"file path escapes the sandbox dir: {relpath}")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(content, encoding="utf-8")
+    entry.write_text(program, encoding="utf-8")
+
+
 def _decode(data: bytes) -> str:
     return data.decode("utf-8", errors="replace")
 
@@ -193,16 +210,13 @@ class SubprocessSandbox:
         argv: Sequence[str],
         policy: SandboxPolicy,
     ) -> ExecResult:
-        for relpath, content in (files or {}).items():
-            dest = (workdir / relpath).resolve()
-            if not str(dest).startswith(str(workdir.resolve())):
-                raise SandboxError(f"file path escapes the sandbox dir: {relpath}")
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_text(content, encoding="utf-8")
-
         prelude = "" if policy.network else _NETWORK_BLOCK
         entry = workdir / "__evalith_main__.py"
-        entry.write_text(prelude + code, encoding="utf-8")
+        # Off the event loop: with high concurrency these writes are the one
+        # synchronous thing between us and starting N subprocesses.
+        await asyncio.to_thread(
+            _write_inputs, workdir, entry, prelude + code, files
+        )
 
         # -I isolates (no PYTHONPATH, no user site dir) but it also implies
         # -E, so every PYTHON* variable in the env is ignored. Anything we

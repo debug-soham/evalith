@@ -317,7 +317,8 @@ async def probe_memorization(
                     [Message("user", f"{instruction}\n\n{prefix}")],
                     max_tokens=max_tokens,
                 )
-            except Exception as exc:
+            # A dead provider call shouldn't abandon the whole scan.
+            except Exception as exc:  # noqa: BLE001
                 finding.note = f"probe failed: {type(exc).__name__}: {exc}"
                 return finding
 
