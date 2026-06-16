@@ -137,6 +137,24 @@ Each case runs independently, so two of three passing scores 0.67 rather
 than zero. A syntax error, an import that doesn't exist and an infinite loop
 each score zero with a reason that says which.
 
+**Model-graded** — `llm_judge`, for what a regex can't check.
+
+```python
+from evalith.validators import llm_judge
+
+llm_judge(
+    "anthropic:claude-sonnet-4-20250514",
+    "The summary must be faithful to the source and under 100 words.",
+    scale=(1, 5),   # omit for a PASS/FAIL verdict
+)
+```
+
+Reach for this last. It costs a call per sample, it's the least
+reproducible part of an eval, judging a model with itself inflates scores,
+and judges reward length and confidence more than they should. A judge that
+returns something unparseable scores zero and says so rather than taking
+down the run.
+
 Writing your own:
 
 ```python

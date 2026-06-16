@@ -2,6 +2,7 @@
 
 from .base import Validator, ValidatorFn, as_scores, call_validator, validator
 from .code import code_passes_tests, code_runs, extract_code, produces_output
+from .judge import llm_judge
 from .schema import (
     extract_json,
     has_keys,
@@ -37,6 +38,7 @@ __all__ = [
     "json_schema",
     "json_subset",
     "length_between",
+    "llm_judge",
     "matches_model",
     "normalize",
     "not_contains",
