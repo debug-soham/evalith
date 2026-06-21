@@ -186,8 +186,23 @@ CPU and process count.
 
 **What you don't get:** a security boundary against code that is actively
 trying to escape. The network block is a monkeypatch and the filesystem is
-not jailed. For genuinely adversarial input, run the harness itself inside a
-container.
+not jailed.
+
+For that, use `DockerSandbox`: no network, read-only root filesystem,
+all capabilities dropped, `no-new-privileges`, a non-root user, and memory,
+CPU and pid limits as container flags. On timeout it `docker kill`s the
+container rather than the client, so a hung eval doesn't leave orphans.
+
+```python
+from evalith.sandbox import DockerSandbox
+
+box = DockerSandbox(image="python:3.12-slim")   # bring your own deps in the image
+code_passes_tests(sandbox=box)
+```
+
+Container start-up costs tens to hundreds of milliseconds per sample, so
+raise `concurrency` rather than cutting timeouts. `DockerSandbox.is_available()`
+lets you choose a backend at startup.
 
 ## Contamination
 

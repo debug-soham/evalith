@@ -161,7 +161,16 @@ def _write_inputs(
             raise SandboxError(f"file path escapes the sandbox dir: {relpath}")
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(content, encoding="utf-8")
+        _readable(dest)
     entry.write_text(program, encoding="utf-8")
+    _readable(entry)
+
+
+def _readable(path: Path) -> None:
+    """Make sure a different uid (the docker backend's) can read the file,
+    whatever the host umask is."""
+    with suppress(OSError):
+        path.chmod(path.stat().st_mode | 0o444)
 
 
 def _decode(data: bytes) -> str:

@@ -1,6 +1,7 @@
 """Sandboxed code execution."""
 
 from .base import ExecResult, Sandbox
+from .docker import DockerSandbox
 from .policy import DEFAULT, GENEROUS, STRICT, SandboxPolicy
 from .subprocess import SubprocessSandbox
 
@@ -8,6 +9,7 @@ __all__ = [
     "DEFAULT",
     "GENEROUS",
     "STRICT",
+    "DockerSandbox",
     "ExecResult",
     "Sandbox",
     "SandboxPolicy",

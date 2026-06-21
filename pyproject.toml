@@ -61,4 +61,5 @@ ignore = [
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+markers = ["docker: needs a reachable docker daemon"]
 filterwarnings = ["error::DeprecationWarning"]

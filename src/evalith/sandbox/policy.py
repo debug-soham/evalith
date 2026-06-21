@@ -39,7 +39,7 @@ class SandboxPolicy:
     real rlimits on memory and CPU. It does not give you a security boundary
     against code that is actively trying to escape - a determined script can
     still touch the filesystem outside its scratch dir. For untrusted model
-    output from an adversarial source, use the docker backend.
+    output from an adversarial source, use :class:`DockerSandbox`.
     """
 
     timeout_s: float = 10.0
