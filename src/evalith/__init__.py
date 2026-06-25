@@ -15,7 +15,7 @@ from .task import Task, load_jsonl
 from .types import Completion, Message, RunResult, Sample, SampleResult, Score, Usage
 from .validators import validator
 
-__version__ = "0.0.1"
+__version__ = "0.1.0"
 
 __all__ = [
     "__version__",
