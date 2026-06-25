@@ -18,3 +18,5 @@ wheels/
 runs/
 *.jsonl.local
 .env
+.evalith-cache/
+*.idx
